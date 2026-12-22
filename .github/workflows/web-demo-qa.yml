@@ -1,0 +1,50 @@
+name: Pandas Web Demo QA
+on:
+  pull_request:
+    paths:
+      - "web_demo/**"
+      - ".github/workflows/web-demo-qa.yml"
+  push:
+    branches: [main]
+    paths:
+      - "web_demo/**"
+      - ".github/workflows/web-demo-qa.yml"
+permissions:
+  contents: read
+jobs:
+  web-demo:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web_demo
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: pip install -r requirements.txt playwright==1.51.1
+      - name: Unit tests
+        run: python -m unittest discover -v
+      - name: Browser smoke test
+        run: |
+          if ! command -v google-chrome >/dev/null && ! command -v chromium >/dev/null; then
+            python -m playwright install --with-deps chromium
+          fi
+          python -m uvicorn app:app --host 127.0.0.1 --port 18754 > /tmp/pandas-web-demo.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:18754/api/process > /dev/null; then break; fi
+            sleep 1
+          done
+          python visual_smoke.py
+      - name: Upload visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pandas-web-demo-qa
+          path: web_demo/qa-screenshots/
+          if-no-files-found: warn
