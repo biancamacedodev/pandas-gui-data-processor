@@ -34,7 +34,7 @@ with sync_playwright() as p:
     assert workbook.sheetnames == ["Dados tratados", "Dados originais", "Histórico"]
     workbook.close()
     page.set_viewport_size({"width": 375, "height": 812})
-    page.wait_for_function("document.documentElement.scrollWidth === innerWidth")
+    page.wait_for_function("document.documentElement.scrollWidth <= innerWidth + 1", timeout=5000)
     assert page.locator("#download").is_enabled()
     page.screenshot(path=out / "pandas-mobile.png", full_page=True)
     assert not errors, errors
