@@ -1,5 +1,6 @@
 """Visual and interaction smoke test for the standalone Pandas web demo."""
 from pathlib import Path
+from io import BytesIO
 import shutil
 from playwright.sync_api import sync_playwright
 from openpyxl import load_workbook
@@ -29,7 +30,7 @@ with sync_playwright() as p:
         page.click("#download")
     download = info.value
     assert download.suggested_filename == "vendas_tratadas.xlsx"
-    workbook = load_workbook(download.path(), read_only=True)
+    workbook = load_workbook(BytesIO(download.path().read_bytes()), read_only=True)
     assert workbook.sheetnames == ["Dados tratados", "Dados originais", "Histórico"]
     workbook.close()
     page.set_viewport_size({"width": 375, "height": 812})
